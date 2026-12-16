@@ -1,8 +1,13 @@
 {
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{data/public/creditcard-twin-sample.csv,static/**}"
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/api/index.py"
+      "destination": "/api/index.py?__path=/$1"
     }
   ]
 }

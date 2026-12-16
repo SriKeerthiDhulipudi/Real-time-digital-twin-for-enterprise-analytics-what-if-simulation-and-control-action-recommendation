@@ -1,0 +1,6 @@
+data/public/creditcard.arff
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+.github/
