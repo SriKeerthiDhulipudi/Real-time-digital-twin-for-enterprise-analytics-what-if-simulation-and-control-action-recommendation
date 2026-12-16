@@ -2,6 +2,9 @@
 
 [![Live on Vercel](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel)](https://f09-enterprise-decision-twin.vercel.app)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![HTML5](https://img.shields.io/badge/HTML5-Dashboard-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
+[![CSS3](https://img.shields.io/badge/CSS3-Styling-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
 [![NumPy](https://img.shields.io/badge/NumPy-1.26%2B-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/)
 
 **Live App:** <https://f09-enterprise-decision-twin.vercel.app>
@@ -15,6 +18,7 @@ An interactive **Enterprise Decision Twin** prototype combining **simulated fede
 ## Table of Contents
 
 - [Key Capabilities](#key-capabilities)
+- [Languages & Tech Stack](#languages--tech-stack)
 - [System Architecture](#system-architecture)
 - [How It Works](#how-it-works)
 - [Public Cohort Dataset](#public-cohort-dataset)
@@ -34,6 +38,19 @@ An interactive **Enterprise Decision Twin** prototype combining **simulated fede
 - **Isolated What-If Policy Lab:** Evaluates **risk threshold** (`0.10–0.90`), **manual review capacity** (`0%–50%`), and **assumed intervention strength** (`0%–60%`) on a copy of held-out predictions without altering client data or baseline model state.
 - **Control Action Optimizer:** Searches **120 policy combinations** (`6 thresholds × 5 capacities × 4 interventions`) across three priorities—`balanced`, `risk_reduction`, and `approval_throughput`—and explains the recommended policy.
 - **Live Cohort Reload & CSV Upload:** Supports reloading the bundled sample dataset from disk or uploading a custom cohort CSV at runtime via the dashboard UI or API.
+
+---
+
+## Languages & Tech Stack
+
+| Language / Tool | Role in Project | Files |
+| :--- | :--- | :--- |
+| **Python 3.10+** | Core federated ML, zCDP privacy accounting, what-if simulator, 120-grid optimizer, HTTP server, and automated tests | `enterprise_twin.py`, `server.py`, `api/index.py`, `prepare_creditcard_sample.py`, `tests/` |
+| **JavaScript (ES6+)** | Interactive frontend state, API requests (`fetch`), live slider controls, and KPI rendering | `static/app.js` |
+| **HTML5** | Semantic dashboard UI structure and accessibility landmarks | `static/index.html` |
+| **CSS3** | Responsive dark-themed layout, cards, range sliders, and grid styling | `static/styles.css` |
+| **JSON** | Vercel serverless routing and bundle configuration | `vercel.json` |
+| **NumPy** | Vectorized logistic regression, clipping, masking, and risk-metric calculations | `requirements.txt` |
 
 ---
 
