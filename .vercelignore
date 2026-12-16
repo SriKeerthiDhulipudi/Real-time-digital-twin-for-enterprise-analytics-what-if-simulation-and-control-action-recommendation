@@ -8,3 +8,4 @@ scripts/
 Dockerfile
 tsconfig.json
 static/app.ts
+*.pdf
