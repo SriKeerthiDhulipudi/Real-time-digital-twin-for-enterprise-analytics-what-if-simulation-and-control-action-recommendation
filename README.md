@@ -1,62 +1,188 @@
-# F09 Enterprise Decision Twin MVP
+# F09 Enterprise Decision Twin
 
-**Live Demo:** <https://f09-enterprise-decision-twin.vercel.app>
+[![Live on Vercel](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel)](https://f09-enterprise-decision-twin.vercel.app)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![NumPy](https://img.shields.io/badge/NumPy-1.26%2B-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/)
 
-Standalone project inspired by **Real-Time Digital Twin for Enterprise Analytics: What-If Simulation and Control Action Recommendation**. This is intentionally separate from the Ethereum Sepolia digital-twin project and from the F08 federated-analytics MVP.
+**Live App:** <https://f09-enterprise-decision-twin.vercel.app>
 
-## Run locally
+An interactive **Enterprise Decision Twin** prototype combining **simulated federated logistic regression**, **what-if fraud-review policy simulation**, and **automated control-action recommendation** on a deterministic public credit-card fraud research cohort.
 
-Requires Python 3.10+ and NumPy.
+> Standalone project inspired by *Real-Time Digital Twin for Enterprise Analytics: What-If Simulation and Control Action Recommendation*. Intentionally separate from the Ethereum Sepolia digital-twin project and from the F08 federated-analytics MVP.
 
-```powershell
-cd "D:\CSE FINAL\1\F09-Enterprise-Decision-Twin"
-python -m pip install -r requirements.txt
-python server.py
+---
+
+## Table of Contents
+
+- [Key Capabilities](#key-capabilities)
+- [System Architecture](#system-architecture)
+- [How It Works](#how-it-works)
+- [Public Cohort Dataset](#public-cohort-dataset)
+- [API Reference](#api-reference)
+- [Run Locally](#run-locally)
+- [Running Tests](#running-tests)
+- [Vercel Deployment](#vercel-deployment)
+- [Project Structure](#project-structure)
+- [Research Integrity & Privacy Boundary](#research-integrity--privacy-boundary)
+
+---
+
+## Key Capabilities
+
+- **Federated Model Operations (Simulated In-Process):** Trains a shared logistic regression model across **5 chronological client partitions** using clipped local updates (`clip_norm = 0.1`), pairwise additive masking (`pairwise_masked_sum`), and configurable Gaussian noise (`noise_multiplier` in `[0.0, 1.0]`).
+- **Model-Update Privacy Accounting:** Computes a conditional client-level **zero-Concentrated Differential Privacy (zCDP)** bound $(\varepsilon, \delta = 10^{-6})$ when `noise_multiplier > 0`.
+- **Isolated What-If Policy Lab:** Evaluates **risk threshold** (`0.10–0.90`), **manual review capacity** (`0%–50%`), and **assumed intervention strength** (`0%–60%`) on a copy of held-out predictions without altering client data or baseline model state.
+- **Control Action Optimizer:** Searches **120 policy combinations** (`6 thresholds × 5 capacities × 4 interventions`) across three priorities—`balanced`, `risk_reduction`, and `approval_throughput`—and explains the recommended policy.
+- **Live Cohort Reload & CSV Upload:** Supports reloading the bundled sample dataset from disk or uploading a custom cohort CSV at runtime via the dashboard UI or API.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    UI["Dashboard UI (static/index.html, app.js, styles.css)"]
+    HTTP["HTTP Handler (server.py / api/index.py)"]
+    TWIN["EnterpriseTwin Engine (enterprise_twin.py)"]
+    DATA["Sampled Public Cohort (creditcard-twin-sample.csv)"]
+    FL["Federated Training (5 Clients, Clip + Mask + Optional Noise)"]
+    SIM["What-If Sandbox & 120-Grid Optimizer (Held-Out Copy)"]
+
+    UI <-->|"REST JSON / Static Assets"| HTTP
+    HTTP <-->|"Thread-Safe State (RLock)"| TWIN
+    DATA -->|"Chronological 80/20 Split"| TWIN
+    TWIN --> FL
+    FL -->|"Predicted Risk Scores"| SIM
 ```
 
-Open <http://127.0.0.1:8009>. The initial model is trained from the bundled OpenML credit-card fraud sample. Stop with **Ctrl+C**.
+The same `EnterpriseTwinHandler` powers both local development (`server.py` via `ThreadingHTTPServer` on port `8009`) and serverless production (`api/index.py` on Vercel).
 
-## Public data
+---
 
-- Source: [OpenML dataset 1597](https://www.openml.org/d/1597), derived from the public credit-card fraud benchmark. The bundled ARFF source is 150,829,308 bytes (under the 500 MB per-project limit); its OpenML MD5 is `178bcf9bb1f31a3dfe12d0e577884add`.
-- The deterministic prepared cohort contains 10,332 rows: all 492 fraud examples and 9,840 randomly sampled non-fraud examples (20:1 case-control sampling). It is split into five chronological, simulated client partitions; each partition's final 20% is held out.
-- `Time`, `Amount`, and `V1`–`V28` are used as model inputs; `Class` is the label and is excluded from training features. `Amount` is used as an exposure proxy, not a calibrated financial loss.
-- The sample prevalence (4.76%) is not the source population prevalence. Model probabilities, expected-loss values, and policy comparisons are exploratory and are not calibrated to population or production risk.
-- Rebuild the derived CSV from the bundled ARFF file with:
+## How It Works
+
+### 1. Temporal Partitioning & Feature Scaling
+- `load_creditcard_clients` validates the CSV schema (`client_id`, `Time`, `Amount`, `Class`, `V1`–`V28`) across **5 partitions**, verifies that each partition is chronologically ordered by `Time`, and splits each partition into **80% training / 20% chronological holdout**.
+- PCA components `V1`–`V28` are clipped to `[-10, 10]` and scaled by `1/10`, paired with `log1p(Amount) / 10` (`log_amount`) and `Time / 172800` (`relative_time`). `Amount` is used as an exposure proxy.
+
+### 2. Federated Training & Conditional zCDP Accounting
+- For `1` to `30` rounds, each client runs 3 local gradient-descent epochs (`learning_rate = 0.35`, L2 regularization `0.015`) from the global weights.
+- Each client update is L2-clipped to `0.1`, weighted by training sample count, summed via `pairwise_masked_sum`, and averaged.
+- When `noise_multiplier > 0`, Gaussian noise with standard deviation `noise_multiplier * (2 * clip_norm * max_client_weight)` is added to the mean update, and `client_level_privacy_bound` converts the zCDP parameter $\rho$ into $(\varepsilon, \delta = 10^{-6})$.
+- Evaluation metrics (`accuracy`, `precision`, `recall`, `f1`, `roc_auc`, `positive_rate`) are computed on the combined chronological holdout using a `0.30` classification threshold.
+
+### 3. Isolated Policy Simulation & Optimization
+- `scenario_metrics` selects held-out transactions with score $\ge$ `risk_threshold`, caps the review queue at `floor(N * review_capacity)` highest-risk transactions, and scales reviewed transaction risk by `1 - intervention_strength`.
+- `recommend_action` evaluates **120 combinations** (`threshold ∈ {0.25, 0.35, 0.45, 0.55, 0.65, 0.75}`, `capacity ∈ {0.05, 0.10, 0.15, 0.20, 0.30}`, `intervention ∈ {0.15, 0.30, 0.45, 0.60}`) against a priority-weighted utility objective combining risk-proxy reduction, approval throughput, and review-rate cost.
+
+---
+
+## Public Cohort Dataset
+
+- **Source:** [OpenML Dataset 1597](https://www.openml.org/d/1597) (credit-card fraud benchmark). The local raw ARFF source (`data/public/creditcard.arff`, `150,829,308` bytes, MD5 `178bcf9bb1f31a3dfe12d0e577884add`) is excluded from git and Vercel uploads.
+- **Prepared Cohort (`data/public/creditcard-twin-sample.csv`):** **10,332 rows** containing all **492** fraud cases plus **9,840** deterministically sampled non-fraud transactions (`20:1` case-control sampling), split into 5 chronological client partitions.
+- **Rebuild the derived CSV** from the raw ARFF file:
 
 ```powershell
 python prepare_creditcard_sample.py data\public\creditcard.arff data\public\creditcard-twin-sample.csv
 ```
 
-## Implemented functionality
+---
 
-- Five simulated client partitions from a public, case-control-sampled fraud cohort and a federated logistic-regression training loop.
-- Client updates are clipped to an L2 norm of 0.1, pairwise-masked before summation, and averaged in one local process.
-- Optional Gaussian noise is applied to each aggregate model update. For nonzero noise, the application reports a client-level replace-one zCDP bound for the model update only (fixed public aggregation weights, full client participation, and a trusted aggregator).
-- A per-client chronological holdout reports accuracy, precision, recall, F1, ROC-AUC, exposure-weighted risk proxy, and sampled-cohort positive prevalence. The data loader verifies each partition is time-ordered before making the final-20% holdout. Classification metrics use a disclosed 0.30 score threshold.
-- A digital-twin policy sandbox tests risk threshold, manual-review capacity, and an assumed intervention strength without changing the trained model or baseline predictions.
-- Scenario metrics include expected loss before/after, loss reduction, review queue, throughput, and held-out flagged outcomes.
-- An optimizer searches 120 policy combinations for balanced, risk-reduction, or approval-throughput priorities and explains the chosen scenario.
-- Local dashboard shows federated training rounds, participants, data source, KPI summaries, recommendation trace, and privacy/simulation boundaries.
+## API Reference
 
-## Research integrity and privacy boundary
+| Method | Endpoint | Description | Request Body / Parameters |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | Serves the Enterprise Decision Twin dashboard (`static/index.html`) | — |
+| `GET` | `/static/app.js`, `/static/styles.css` | Serves frontend scripts and styles | — |
+| `GET` | `/api/state`, `/api/health` | Returns baseline cohort metrics, federated training details, and privacy note | — |
+| `POST` | `/api/simulate` | Runs an isolated what-if scenario on held-out predictions | `{"risk_threshold": 0.3, "review_capacity": 0.1, "intervention_strength": 0.2}` |
+| `POST` | `/api/recommend` | Searches 120 combinations and returns optimal policy | `{"priority": "balanced" \| "risk_reduction" \| "approval_throughput"}` |
+| `POST` | `/api/train` | Retrains the federated model across all 5 simulated clients | `{"rounds": 1..30, "noise_multiplier": 0.0..1.0}` |
+| `POST` | `/api/dataset/reload` | Reloads `data/public/creditcard-twin-sample.csv` from disk | `{}` |
+| `POST` | `/api/dataset/upload` | Loads an uploaded CSV cohort into memory (max 20 MB) | `{"csv": "...", "name": "Optional Name"}` |
 
-The dataset's PCA-transformed variables do not have the original transaction feature meanings. The case-control sample changes class prevalence, so positive-rate, probability, loss, and scenario results are not population-calibrated and must not be used for operational decisions. Client partitions are simulated and execute in a single local process; this is not distributed federated infrastructure. No production data upload or model artifact persistence is implemented. Update clipping, masking, noise, and accounting are educational demonstrations; the accounting bound is conditional and is not a certified full-system privacy guarantee.
+---
 
-Pairwise additive masks cancel during aggregation to demonstrate the secure-aggregation shape of the protocol. This implementation is **not cryptographic secure aggregation**: updates, masks, and clients share one process, there is no dropout/threshold protocol, and it offers no real confidentiality. The reported zCDP epsilon is a model-update-only client-level bound under replace-one adjacency, fixed public client weights, full participation, clipped updates, and trusted post-aggregation noise. Evaluation metrics, recommendations, client metadata, and side channels are not privatized, so this is not a full-system DP guarantee. Zero noise disables the bound.
+## Run Locally
 
-The "intervention strength" is a user-supplied scenario assumption applied proportionally to risk for reviewed accounts; it is not a learned causal effect. Action recommendations are simulation outputs only and are not executed. Do not use this prototype for lending, fraud enforcement, credit decisions, or other high-impact decisions.
+Requires **Python 3.10+** and **NumPy** (`numpy>=1.26,<3`).
 
-## Tests
+```powershell
+git clone https://github.com/SriKeerthiDhulipudi/Real-time-digital-twin-for-enterprise-analytics-what-if-simulation-and-control-action-recommendation.git
+cd Real-time-digital-twin-for-enterprise-analytics-what-if-simulation-and-control-action-recommendation
+python -m pip install -r requirements.txt
+python server.py
+```
+
+Open <http://127.0.0.1:8009> in your browser. Press `Ctrl+C` to stop the server.
+
+---
+
+## Running Tests
+
+The test suite covers federated training, zCDP privacy accounting, scenario isolation, policy recommendation, input validation, and live dataset reloading/uploading:
+
+```powershell
+pytest
+```
+
+Or using Python's built-in test runner:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-## Files
+---
 
-- `enterprise_twin.py` — synthetic test data and public cohort loading, federated training, holdout evaluation, what-if KPI calculation, and action optimizer.
-- `prepare_creditcard_sample.py` — bounded deterministic ARFF-to-CSV case-control sample preparation.
-- `server.py` — localhost-only API.
-- `static/` — enterprise digital-twin dashboard and simulation controls.
-- `tests/` — federated training, privacy-setting, scenario isolation, policy optimization, and validation tests.
+## Vercel Deployment
+
+The repository is configured for zero-config Python serverless deployment on Vercel:
+
+- **[api/index.py](api/index.py):** Subclasses `EnterpriseTwinHandler` and restores the original path across Vercel's internal rewrite (`_restore_rewritten_path`).
+- **[vercel.json](vercel.json):** Bundles `data/public/creditcard-twin-sample.csv` and `static/**` via `includeFiles` and routes all requests to `/api/index.py`.
+- **[.vercelignore](.vercelignore):** Excludes the 150 MB raw `data/public/creditcard.arff` file, tests, and caches from serverless uploads.
+
+To deploy directly via Vercel CLI:
+
+```powershell
+vercel login
+vercel --prod --yes
+```
+
+---
+
+## Project Structure
+
+```text
+F09-Enterprise-Decision-Twin/
+├── api/
+│   └── index.py                     # Vercel Python serverless entrypoint
+├── data/
+│   └── public/
+│       └── creditcard-twin-sample.csv  # Deterministic 10,332-row cohort sample
+├── static/
+│   ├── index.html                   # Decision Twin dashboard UI
+│   ├── app.js                       # Client-side state, charts/KPIs & controls
+│   └── styles.css                   # Responsive dark-themed UI styles
+├── tests/
+│   ├── conftest.py
+│   ├── test_enterprise_twin.py      # Federated training, DP, simulation & optimizer tests
+│   └── test_server_live_dataset.py  # Live dataset reload & CSV upload API tests
+├── enterprise_twin.py               # Core ML, federated aggregation, zCDP & optimizer logic
+├── prepare_creditcard_sample.py     # Deterministic ARFF-to-CSV cohort builder
+├── server.py                        # Local HTTP server & shared EnterpriseTwinHandler
+├── requirements.txt                 # Python dependencies (numpy)
+├── vercel.json                      # Vercel serverless routing & includeFiles config
+├── .vercelignore                    # Excludes raw ARFF & dev files from Vercel uploads
+└── README.md
+```
+
+---
+
+## Research Integrity & Privacy Boundary
+
+- **Non-Calibrated Case-Control Sample:** Because the cohort uses 20:1 case-control sampling (`4.76%` positive rate), predicted probabilities, exposure-weighted risk proxies, and loss reductions are exploratory and **not calibrated to population or production risk**. PCA variables (`V1`–`V28`) do not retain original transaction feature meanings.
+- **Simulated In-Process Federation:** All 5 client partitions run in a single process. `pairwise_masked_sum` illustrates the mathematical shape of additive masking, **not cryptographic secure aggregation**, and provides no distributed confidentiality.
+- **Conditional Privacy Bound:** The reported zCDP $\varepsilon$ is a **model-update-only** client-level bound assuming replace-one adjacency, fixed public client weights, full participation, clipped updates, and a trusted aggregator. Held-out metrics, recommendations, and metadata are not privatized.
+- **Scenario Assumptions Only:** `intervention_strength` is a user-supplied proportional risk reduction applied in simulation, not a causal estimate. Do not use this prototype for operational lending, fraud enforcement, or credit decisions.
