@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10191e">
+  <title>Enterprise Decision Twin | F09 MVP</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Enterprise Decision Twin home">
+        <span class="brand-mark">ET</span>
+        <span><strong>ENTERPRISE TWIN</strong><small>DECISION INTELLIGENCE</small></span>
+      </a>
+      <div class="top-status"><span class="pulse"></span> LOCAL DEMO <span class="divider">/</span> PUBLIC RESEARCH SAMPLE</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">F09 · FEDERATED ANALYTICS PROTOTYPE</p>
+          <h1>Model the decision.<br><span>See the impact.</span></h1>
+          <p class="hero-copy">Explore fraud-review scenarios with a federated model trained across simulated clients using a public, sampled research cohort. Test policy changes without altering the held-out baseline.</p>
+        </div>
+        <div class="hero-stamp"><span class="stamp-orbit">◎</span><span>SCENARIO<br>ENVIRONMENT</span><b>01</b></div>
+      </section>
+
+      <section class="section-head">
+        <div><p class="eyebrow">01 / BASELINE SNAPSHOT</p><h2>Transaction cohort</h2></div>
+        <div class="source-chip"><span class="dot"></span> <span id="dataset-source">PUBLIC CASE-CONTROL SAMPLE</span> <span id="account-count">— TRANSACTIONS</span></div>
+      </section>
+      <section class="metrics-grid" id="baseline-cards" aria-live="polite">
+        <article class="metric-card"><span class="metric-label">Exposure-weighted risk proxy</span><strong id="expected-loss">—</strong><span class="metric-note">Proxy units; not currency or calibrated financial loss</span></article>
+        <article class="metric-card"><span class="metric-label">ROC-AUC</span><strong id="roc-auc">—</strong><span class="metric-note">Chronological public-data holdout</span></article>
+        <article class="metric-card"><span class="metric-label">Recall</span><strong id="recall">—</strong><span class="metric-note">At model score threshold 0.30</span></article>
+        <article class="metric-card"><span class="metric-label">Positive rate</span><strong id="positive-rate">—</strong><span class="metric-note">Sampled cohort prevalence</span></article>
+      </section>
+      <div class="notice">
+        <strong>Dataset and interpretation</strong><span id="dataset-note">Case-control sampled public data; results are not population-calibrated.</span>
+        <div class="button-row" style="margin-top: 0.75rem;">
+          <input type="file" id="dataset-file" accept=".csv" hidden>
+          <button class="button button-outline" id="upload-dataset-button" type="button">Upload live CSV</button>
+          <button class="button button-outline" id="reload-dataset-button" type="button"><span>↻</span> Reload from disk</button>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <section class="panel federation-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">02 / MODEL OPERATIONS</p><h2>Federated training</h2></div>
+            <span class="badge">SIMULATED CLIENT PARTITIONS*</span>
+          </div>
+          <p class="panel-copy">Train a shared model from clipped local updates. Adjust rounds and illustrative noise to explore the training trade-off.</p>
+          <div class="client-list" id="client-list" aria-label="Federated participants"></div>
+          <div class="range-control">
+            <div class="control-label"><label for="rounds">Federated rounds</label><output id="rounds-value">30</output></div>
+            <input id="rounds" type="range" min="1" max="30" value="30">
+            <div class="range-hints"><span>1 round</span><span>30 rounds</span></div>
+          </div>
+          <div class="range-control">
+            <div class="control-label"><label for="noise">Illustrative update noise</label><output id="noise-value">0.00</output></div>
+            <input id="noise" type="range" min="0" max="100" value="0">
+            <div class="range-hints"><span>0.00</span><span>1.00</span></div>
+          </div>
+          <button class="button button-outline full-button" id="train-button"><span>↻</span> Run federated training</button>
+          <div class="training-meta" id="training-meta">Loading federated model status…</div>
+          <div class="notice"><strong>Privacy boundary</strong><span id="privacy-note">Pairwise masks and model-only client-level privacy accounting are educational simulations. Metrics and metadata are not privatized; this is not production secure aggregation or a full-system DP guarantee.</span></div>
+        </section>
+
+        <section class="panel scenario-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">03 / WHAT-IF LAB</p><h2>Policy simulation</h2></div>
+            <span class="sim-badge"><span class="pulse"></span> ISOLATED</span>
+          </div>
+          <p class="panel-copy">Set review policy and model an assumed intervention. The scenario runs against held-out predictions without changing the baseline.</p>
+          <div class="control-grid">
+            <div class="select-control">
+              <label for="priority">Optimization priority</label>
+              <select id="priority">
+                <option value="balanced">Balanced outcomes</option>
+                <option value="risk_reduction">Risk reduction</option>
+                <option value="approval_throughput">Approval throughput</option>
+              </select>
+            </div>
+          </div>
+          <div class="range-control scenario-range">
+            <div class="control-label"><label for="threshold">Review risk threshold</label><output id="threshold-value">0.30</output></div>
+            <input id="threshold" type="range" min="10" max="90" value="30">
+            <div class="range-hints"><span>0.10 · More sensitive</span><span>0.90 · Less sensitive</span></div>
+          </div>
+          <div class="range-control scenario-range">
+            <div class="control-label"><label for="capacity">Manual review capacity</label><output id="capacity-value">10%</output></div>
+            <input id="capacity" type="range" min="0" max="50" value="10">
+            <div class="range-hints"><span>0%</span><span>50% of transactions</span></div>
+          </div>
+          <div class="range-control scenario-range">
+            <div class="control-label"><label for="intervention">Assumed intervention effect</label><output id="intervention-value">20%</output></div>
+            <input id="intervention" type="range" min="0" max="60" value="20">
+            <div class="range-hints"><span>0%</span><span>60% risk reduction</span></div>
+          </div>
+          <div class="button-row">
+            <button class="button button-primary" id="simulate-button">Run simulation <span>→</span></button>
+            <button class="button button-outline" id="recommend-button">Recommend policy</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="section-head results-head">
+        <div><p class="eyebrow">04 / SCENARIO OUTPUT</p><h2>Decision impact</h2></div>
+        <span id="result-status" class="result-status">Run a simulation to compare policies</span>
+      </section>
+      <section class="results-grid" id="scenario-results" aria-live="polite">
+        <article class="result-card result-highlight"><span class="metric-label">Risk-proxy reduction</span><strong id="loss-reduction">—</strong><span id="loss-detail" class="metric-note">Compare baseline with the selected scenario</span></article>
+        <article class="result-card"><span class="metric-label">Transactions for review</span><strong id="review-count">—</strong><span id="review-rate" class="metric-note">Capacity-constrained queue</span></article>
+        <article class="result-card"><span class="metric-label">Estimated throughput</span><strong id="throughput">—</strong><span class="metric-note">Transactions outside review queue</span></article>
+        <article class="result-card"><span class="metric-label">Risk proxy after</span><strong id="loss-after">—</strong><span class="metric-note">Scenario assumption, not a causal estimate</span></article>
+      </section>
+      <section class="recommendation" id="recommendation-box" hidden>
+        <div class="recommend-icon">↗</div>
+        <div><p class="eyebrow">POLICY RECOMMENDATION · SIMULATION ONLY</p><h3 id="recommendation-title"></h3><p id="recommendation-why"></p></div>
+      </section>
+      <section class="risk-strip">
+        <div class="risk-title"><p class="eyebrow">HELD-OUT SCORE DISTRIBUTION</p><h2>Transaction risk bands</h2></div>
+        <div class="risk-band"><span class="band-dot low"></span><span>Low risk <small>&lt; 0.30</small></span><strong id="risk-low">—</strong></div>
+        <div class="risk-band"><span class="band-dot medium"></span><span>Medium risk <small>0.30–0.59</small></span><strong id="risk-medium">—</strong></div>
+        <div class="risk-band"><span class="band-dot high"></span><span>High risk <small>≥ 0.60</small></span><strong id="risk-high">—</strong></div>
+      </section>
+
+      <footer>
+        <span>F09 ENTERPRISE DECISION TWIN · MVP</span>
+        <span>PUBLIC SAMPLED DATA · LOCAL DEMO · NOT FOR REAL-WORLD DECISIONS</span>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
