@@ -2,9 +2,11 @@
 
 [![Live on Vercel](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel)](https://f09-enterprise-decision-twin.vercel.app)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![HTML5](https://img.shields.io/badge/HTML5-Dashboard-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
 [![CSS3](https://img.shields.io/badge/CSS3-Styling-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
+[![Docker](https://img.shields.io/badge/Docker-Container-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![NumPy](https://img.shields.io/badge/NumPy-1.26%2B-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/)
 
 **Live App:** <https://f09-enterprise-decision-twin.vercel.app>
@@ -46,10 +48,13 @@ An interactive **Enterprise Decision Twin** prototype combining **simulated fede
 | Language / Tool | Role in Project | Files |
 | :--- | :--- | :--- |
 | **Python 3.10+** | Core federated ML, zCDP privacy accounting, what-if simulator, 120-grid optimizer, HTTP server, and automated tests | `enterprise_twin.py`, `server.py`, `api/index.py`, `prepare_creditcard_sample.py`, `tests/` |
-| **JavaScript (ES6+)** | Interactive frontend state, API requests (`fetch`), live slider controls, and KPI rendering | `static/app.js` |
+| **TypeScript** | Strictly typed frontend domain models (`TwinState`, `ScenarioResult`, `RecommendResult`) and UI controller | `static/app.ts`, `tsconfig.json` |
+| **JavaScript (ES2022)** | Browser-ready interactive frontend state, API requests (`fetch`), live slider controls, and KPI rendering | `static/app.js` |
 | **HTML5** | Semantic dashboard UI structure and accessibility landmarks | `static/index.html` |
 | **CSS3** | Responsive dark-themed layout, cards, range sliders, and grid styling | `static/styles.css` |
-| **JSON** | Vercel serverless routing and bundle configuration | `vercel.json` |
+| **Dockerfile** | Portable Python 3.12 container image for running the Decision Twin anywhere or publishing to GHCR | `Dockerfile` |
+| **Shell (Bash)** | Local bootstrap script for dependency install, test execution, and server startup | `scripts/run_local.sh` |
+| **YAML / JSON** | GitHub Actions CI/CD workflows and Vercel serverless configuration | `.github/workflows/`, `vercel.json` |
 | **NumPy** | Vectorized logistic regression, clipping, masking, and risk-metric calculations | `requirements.txt` |
 
 ---
@@ -173,19 +178,28 @@ vercel --prod --yes
 
 ```text
 F09-Enterprise-Decision-Twin/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                   # Automated pytest CI on push & PR
+│       └── release-and-package.yml  # Auto GitHub Release & GHCR Docker package on v* tags
 ├── api/
 │   └── index.py                     # Vercel Python serverless entrypoint
 ├── data/
 │   └── public/
 │       └── creditcard-twin-sample.csv  # Deterministic 10,332-row cohort sample
+├── scripts/
+│   └── run_local.sh                 # Shell bootstrap script for local setup & tests
 ├── static/
 │   ├── index.html                   # Decision Twin dashboard UI
-│   ├── app.js                       # Client-side state, charts/KPIs & controls
+│   ├── app.ts                       # Strictly typed TypeScript frontend source
+│   ├── app.js                       # Browser-ready JavaScript bundle
 │   └── styles.css                   # Responsive dark-themed UI styles
 ├── tests/
 │   ├── conftest.py
 │   ├── test_enterprise_twin.py      # Federated training, DP, simulation & optimizer tests
 │   └── test_server_live_dataset.py  # Live dataset reload & CSV upload API tests
+├── Dockerfile                       # Container image definition (Python 3.12-slim)
+├── tsconfig.json                    # TypeScript compiler configuration
 ├── enterprise_twin.py               # Core ML, federated aggregation, zCDP & optimizer logic
 ├── prepare_creditcard_sample.py     # Deterministic ARFF-to-CSV cohort builder
 ├── server.py                        # Local HTTP server & shared EnterpriseTwinHandler
