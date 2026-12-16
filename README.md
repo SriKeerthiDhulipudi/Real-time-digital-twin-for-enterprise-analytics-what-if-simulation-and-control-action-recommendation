@@ -1,5 +1,7 @@
 # F09 Enterprise Decision Twin MVP
 
+**Live Demo:** <https://f09-enterprise-decision-twin.vercel.app>
+
 Standalone project inspired by **Real-Time Digital Twin for Enterprise Analytics: What-If Simulation and Control Action Recommendation**. This is intentionally separate from the Ethereum Sepolia digital-twin project and from the F08 federated-analytics MVP.
 
 ## Run locally
