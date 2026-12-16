@@ -1,6 +1,6 @@
 # F09 Enterprise Decision Twin
 
-[![Live on Vercel](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel)](https://f09-enterprise-decision-twin.vercel.app)
+[![Live on Vercel](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel)](https://enterprise-analytics-twin.vercel.app)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
@@ -9,7 +9,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Container-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![NumPy](https://img.shields.io/badge/NumPy-1.26%2B-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/)
 
-**Live App:** <https://f09-enterprise-decision-twin.vercel.app>
+**Live App:** <https://enterprise-analytics-twin.vercel.app>
 
 An interactive **Enterprise Decision Twin** prototype combining **simulated federated logistic regression**, **what-if fraud-review policy simulation**, and **automated control-action recommendation** on a deterministic public credit-card fraud research cohort.
 
